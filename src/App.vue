@@ -2,7 +2,6 @@
 import { RouterView } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue';
-import CollectionCard from './components/CollectionCard.vue';
 </script>
 
 <template>
@@ -11,7 +10,6 @@ import CollectionCard from './components/CollectionCard.vue';
 
     <main class="hero-section">
       <RouterView />
-      <CollectionCard />
     </main>
 
     <AppFooter />
@@ -44,7 +42,7 @@ main {
   padding: 5.5rem 1rem 2.12rem 1rem;
 
   @media screen and (min-width: 768px) {
-    padding: 6rem 2rem 3.5rem 2rem; // Un peu plus d'espace sur desktop
+    padding: 6rem 2rem 3.5rem 2rem;
   }
 }
 </style>
