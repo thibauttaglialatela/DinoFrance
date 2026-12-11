@@ -1,6 +1,12 @@
 <script setup>
 import ButtonPill from './ButtonPill.vue';
 
+defineProps({
+  collection: {
+    type: Object,
+    required: true
+  }
+})
 </script>
 
 <template>
@@ -10,19 +16,19 @@ import ButtonPill from './ButtonPill.vue';
     </div>
 
     <div class="card-body">
-      <h3>Collection name / collection_aka</h3>
+      <h3>{{ collection.name }}</h3>
 
       <p class="label">Interval stratigraphique</p>
       <div class="stratigraphy-container">
-        <ButtonPill title="early interval" variant="fossil" />
-        <ButtonPill title="late interval" variant="fossil" />
+        <ButtonPill :title="collection.earlyInterval" variant="fossil" />
+        <ButtonPill :title="collection.lateInterval" variant="fossil" />
       </div>
 
       <p class="label">Localisation</p>
       <div class="localisation-container">
-        <span>Ville</span>
-        <span>Province</span>
-        <span>Pays</span>
+        <span>{{ collection.city }}</span>
+        <span>{{ collection.county }}</span>
+        <span>{{ collection.country }}</span>
       </div>
 
       <RouterLink to="#" class="link-collection">Découvrir</RouterLink>

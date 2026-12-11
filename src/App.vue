@@ -2,7 +2,6 @@
 import { RouterView } from 'vue-router'
 import AppHeader from '@/components/AppHeader.vue'
 import AppFooter from './components/AppFooter.vue';
-import CollectionCard from './components/CollectionCard.vue';
 </script>
 
 <template>
@@ -11,7 +10,6 @@ import CollectionCard from './components/CollectionCard.vue';
 
     <main class="hero-section">
       <RouterView />
-      <CollectionCard />
     </main>
 
     <AppFooter />
