@@ -63,7 +63,7 @@ onMounted(() => {
 
         <figure class="hero-section-img">
             <picture>
-                <source srcset="@/assets/images/adventurous_blondine-museum_1920.jpg" media="(min-width: 768px)" />
+                <source srcset="@/assets/images/adventurous_blondine-museum_1920.webp" media="(min-width: 768px)" />
                 <img src="@/assets/images/icewall42-dinosaur_640.jpg" alt="Squelette de dinosaure exposé au musée" />
             </picture>
         </figure>

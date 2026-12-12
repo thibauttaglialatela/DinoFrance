@@ -1,48 +1,130 @@
 <script setup>
-import { ref, computed } from 'vue';
-import CollectionCard from '@/components/CollectionCard.vue';
-import { mockCollections } from '@/data/mockCollections';
+import { ref, computed, onMounted } from 'vue'
+import CollectionCard from '@/components/CollectionCard.vue'
+import { fetchDinosaurCollection } from '@/services/pbdbServices'
 
 const selectedCountry = ref('')
 
 const europeanCountry = [
-    "Tous les pays",
-    "France",
-    "Espagne",
-    "Royaume-uni",
-    "Italie",
-    "Allemagne"
+    'Allemagne',
+    'Autriche',
+    'Belgique',
+    'Danemark',
+    'Espagne',
+    'Finlande',
+    'France',
+    'Ireland',
+    'Italie',
+    'Norvége',
+    'Pays-Bas',
+    'Portugal',
+    'Royaume-Uni',
+    'Suéde',
+    'Suisse'
 ]
 
-const filteredCollection = computed(() => {
+
+const countryToIso = {
+    France: 'FR',
+    Espagne: 'ES',
+    'Royaume-Uni': 'UK',
+    Italie: 'IT',
+    Allemagne: 'DE',
+    Autriche: 'AT',
+    'Pays-Bas': 'NL',
+    'Suisse': 'CH',
+    'Ireland': 'IE',
+    'Portugal': 'PT',
+    'Belgique': 'BE',
+    'Danemark': 'DK',
+    'Norvége': 'NO',
+    'Suéde': 'SE',
+    'Finlande': 'FI'
+}
+
+const collections = ref([])
+const loading = ref(true)
+const error = ref(null)
+
+const filteredCollections = computed(() => {
+    const list = Array.isArray(collections.value) ? collections.value : []
+
     if (!selectedCountry.value || selectedCountry.value === 'Tous les pays') {
-        return mockCollections
+        return list
     }
 
-    return mockCollections.filter(collection => collection.country === selectedCountry.value)
+    const isoCode = countryToIso[selectedCountry.value]
+    return list.filter(
+        (collection) =>
+            collection.country === isoCode || collection.country === selectedCountry.value
+    )
 })
 
+const loadCollections = async (country) => {
+    try {
+        loading.value = true
+        error.value = null
+        const result = await fetchDinosaurCollection(country)
+        collections.value = Array.isArray(result) ? result : []
+    } catch (err) {
+        error.value = 'Impossible de charger les collections'
+        console.error('Une erreur est survenue : ', err.message)
+    } finally {
+        loading.value = false
+    }
+}
+
+onMounted(() => {
+    loadCollections()
+})
 </script>
+
 
 <template>
     <section class="hero-section">
         <h1>Gisements & musées</h1>
-        <select name="countries" class="select-menu" v-model="selectedCountry">
+        <label for="european-countries-select" class="sr-only">
+    Filtrer par pays européen
+</label>
+<select
+    id="european-countries-select"
+    v-model="selectedCountry"
+    name="countries"
+    class="select-menu"
+>
+    <option value="">-- Pays européens --</option>
+    <option v-for="country in europeanCountry" :key="country" :value="country">
+        {{ country }}
+    </option>
+</select>
+
+
+        <!-- <select v-model="selectedCountry" name="countries" class="select-menu">
             <option value="">-- Pays européens --</option>
-            <option v-for="country in europeanCountry" :key="country" :value="country">{{ country }}</option>
-        </select>
+            <option v-for="country in europeanCountry" :key="country" :value="country">
+                {{ country }}
+            </option>
+        </select> -->
     </section>
+
     <section class="main-section">
-        <template v-if="filteredCollection.length > 0">
-            <CollectionCard v-for="collection in filteredCollection" :key="collection.id" :collection="collection" />
+        <p v-if="loading" class="empty-state">Chargement des collections...</p>
+
+        <p v-else-if="error" class="empty-state">{{ error }}</p>
+
+        <template v-else-if="filteredCollections.length > 0">
+            <CollectionCard v-for="collection in filteredCollections" :key="collection.id" :collection="collection" />
         </template>
 
         <div v-else class="empty-state">
             <p>Aucun gisement ou musée trouvé pour ce pays.</p>
-            <button type="button" class="reset-button" @click="selectedCountry = ''">Afficher tous les gisement</button>
+            <button type="button" class="reset-button" @click="selectedCountry = ''">
+                Afficher tous les gisements
+            </button>
         </div>
     </section>
 </template>
+
 
 <style lang="scss" scoped>
 @use 'sass:color';

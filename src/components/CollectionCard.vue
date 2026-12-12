@@ -20,8 +20,12 @@ defineProps({
 
       <p class="label">Interval stratigraphique</p>
       <div class="stratigraphy-container">
-        <ButtonPill :title="collection.earlyInterval" variant="fossil" />
-        <ButtonPill :title="collection.lateInterval" variant="fossil" />
+        <ButtonPill v-if="collection.earlyInterval" :title="collection.earlyInterval" variant="fossil" />
+        <ButtonPill v-if="collection.lateInterval && collection.lateInterval !== collection.earlyInterval"
+          :title="collection.lateInterval" variant="fossil" />
+        <span v-if="!collection.earlyInterval && !collection.lateInterval" class="is-muted">
+          Âge non précisé
+        </span>
       </div>
 
       <p class="label">Localisation</p>
@@ -98,7 +102,7 @@ defineProps({
   .label {
     color: $provence-dark;
     text-align: center;
-    font-size: 0.75rem;
+    font-size: 1rem;
     margin: 0;
   }
 }
@@ -111,12 +115,15 @@ defineProps({
 }
 
 .localisation-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.35rem 1rem;
-  font-size: 0.875rem;
-  color: $provence-dark;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 1rem;
+    font-size: 0.875rem;
+    color: #2b221e;
+    flex-direction: column;
+    align-content: center;
+    align-items: center;
 }
 
 .link-collection {
