@@ -158,11 +158,12 @@ watch(
     li+li::before {
         content: '/';
         margin-right: 0.5rem;
-        color: #888;
+        color: $provence-dark;
     }
 
     a {
         text-decoration: none;
+        color: $provence-clay;
 
         &:hover {
             text-decoration: underline;
@@ -277,7 +278,7 @@ watch(
         }
 
         h2 {
-            color: $provence-ochre;
+            color: $provence-clay;
             font-size: 0.9rem;
             letter-spacing: 1px;
             text-align: center;
@@ -335,7 +336,7 @@ watch(
         }
 
         h2 {
-            color: $provence-ochre;
+            color: $provence-clay;
             font-size: 0.9rem;
             letter-spacing: 1px;
             text-align: center;
