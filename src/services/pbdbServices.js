@@ -1,4 +1,4 @@
-const BASE_URL = '/api-pbdb/data1.2/specs/list.json'
+const BASE_URL = '/api-pbdb/data1.2'
 
 /**
  * fonction de conversion entre les ages en Ma et l'étage correspondant
@@ -46,7 +46,7 @@ function formatGeologicalAge(minAge, maxAge) {
  * @param {string} period - Optionnel : filtre par période (ex: 'Cretaceous', 'Jurassic')
  */
 export async function fetchFrenchDinosaurs(period = 'Cretaceous') {
-    let url = `${BASE_URL}?datainfo&rowcount&base_name=Dinosauria&cc=EUR&pgm=gplates&show=full,mslink,acconly`
+    let url = `${BASE_URL}/specs/list.json?datainfo&rowcount&base_name=Dinosauria&cc=EUR&pgm=gplates&show=full,mslink,acconly`
 
     if (period) {
         url += `&interval=${encodeURIComponent(period)}`
@@ -91,7 +91,7 @@ export async function fetchFrenchDinosaurs(period = 'Cretaceous') {
  * ?datainfo&rowcount&base_name=Dinosauria&spec_id=spm:55865&pgm=gplates&show=full
  */
 export async function fetchOneDinosaur(dinoId) {
-    let url = `${BASE_URL}?datainfo&rowcount&base_name=Dinosauria&pgm=gplates&show=full`
+    let url = `${BASE_URL}/specs/list.json?datainfo&rowcount&base_name=Dinosauria&pgm=gplates&show=full`
 
     if (dinoId) {
         url += `&spec_id=${dinoId}`
@@ -134,3 +134,102 @@ export async function fetchOneDinosaur(dinoId) {
         throw error
     }
 }
+
+const OCCS_BASE_URL = '/api-pbdb/data1.2/colls/list.json'
+
+
+function formatAgeRange(earlyAge, lateAge) {
+    const hasEarly = earlyAge !== null && earlyAge !== undefined && earlyAge !== ''
+    const hasLate = lateAge !== null && lateAge !== undefined && lateAge !== ''
+
+    if (hasEarly && hasLate) {
+        return earlyAge === lateAge ? `${earlyAge} Ma` : `${earlyAge} – ${lateAge} Ma`
+    }
+    if (hasEarly) return `${earlyAge} Ma`
+    if (hasLate) return `${lateAge} Ma`
+    return ''
+}
+
+function convertToRealCountryName(isoCountry) {
+    const conversionArray = {
+        'DE': 'Allemagne',
+        AT: 'Autriche',
+        BE: 'Belgique',
+        FR: 'France',
+        LI: 'Lichenstein',
+        LU: 'Luxembourg',
+        NL: 'Pays-Bas',
+        CH: 'Suisse',
+        AD: 'Andore',
+        ES: 'Espagne',
+        IE: 'Ireland',
+        IT: 'Italie',
+        PT: 'Portugal',
+        UK: 'Royaume-Uni',
+        DK: 'Danemark',
+        NO: 'Norvége',
+        SE: 'Suéde',
+        FI: 'Finlande'
+    }
+
+    return conversionArray[isoCountry]
+}
+
+export async function fetchDinosaurCollection(country = 'DE,AT,BE,FR,LI,LU,NL,CH,AD,ES,IE,IT,PT,UK,DK,NO,SE,FI') {
+    const cleanCountry = country ? country.replace(/\s+/g, '') : ''
+    let url = `${OCCS_BASE_URL}?datainfo&rowcount&base_name=Dinosauria&taxon_reso=species&pgm=gplates&show=full`
+
+    if (cleanCountry) {
+        url += `&cc=${encodeURIComponent(cleanCountry)}`
+    }
+
+    try {
+        const response = await fetch(url)
+
+        if (!response.ok) {
+            throw new Error(`Erreur Http : ${response.status}`)
+        }
+
+        const data = await response.json()
+        const arrayData = Array.isArray(data.records) ? data.records : []
+
+        const uniqueCollectionMap = new Map()
+
+        for (const item of arrayData) {
+            const collectionId = item.cid ?? item.oid
+            if (!collectionId) continue
+
+            const ageFallback = formatAgeRange(item.eag, item.lag)
+            const candidate = {
+                id: collectionId,
+                name: item.nam || item.aka || item.ggc || 'Gisement sans nom',
+                earlyInterval: item.oei || ageFallback || '',
+                lateInterval: item.oli || '',
+                country: convertToRealCountryName(item.cc2) || item.cc || '',
+                county: item.stp || '',
+                city: item.cny || ''
+            }
+
+            const existing = uniqueCollectionMap.get(collectionId)
+            if (!existing) {
+                uniqueCollectionMap.set(collectionId, candidate)
+            } else {
+                uniqueCollectionMap.set(collectionId, {
+                    id: existing.id,
+                    name: existing.name !== 'Gisement sans nom' ? existing.name : candidate.name,
+                    earlyInterval: existing.earlyInterval || candidate.earlyInterval,
+                    lateInterval: existing.lateInterval || candidate.lateInterval,
+                    country: existing.country || candidate.country,
+                    county: existing.county || candidate.county,
+                    city: existing.city || candidate.city
+                })
+            }
+        }
+
+        return Array.from(uniqueCollectionMap.values())
+    } catch (error) {
+        console.error('Echec lors de la récupération des données PBDB : ', error)
+        throw error
+    }
+}
+

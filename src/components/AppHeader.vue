@@ -113,7 +113,7 @@ const isMenuOpen = ref(false)
 
         &:hover,
         &.router-link-active {
-            color: $provence-ochre;
+            color: $provence-clay;
         }
 
 
