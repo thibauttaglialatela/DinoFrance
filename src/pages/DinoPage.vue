@@ -2,56 +2,63 @@
 import ButtonPill from '@/components/ButtonPill.vue';
 import { fetchOneDinosaur } from '@/services/pbdbServices';
 import { fetchOneDinosaurPicture } from '@/services/wikipediaService';
-import { onMounted, ref } from 'vue';
+import { ref, watch } from 'vue';
 
 const props = defineProps({
     id: {
         type: [String, Number],
         required: true
     }
-})
-const dinosaur = ref(null)
-const loading = ref(true)
-const error = ref(null)
+});
 
-const dinoPicture = ref(null)
-const loadingPicture = ref(true)
-const errorPicture = ref(null)
+const dinosaur = ref(null);
+const loading = ref(true);
+const error = ref(null);
 
+const dinoPicture = ref(null);
+const loadingPicture = ref(false);
+const errorPicture = ref(null);
 
-onMounted(async () => {
-    try {
-        loading.value = true
-        error.value = null
-        console.log(props.id)
-
-        dinosaur.value = await fetchOneDinosaur(props.id)
-
-        console.log("Données du dinosaure : ", dinosaur.value)
-    } catch (err) {
-        error.value = "Impossible de charger le dinosaure"
-        console.error(err.message)
-    } finally {
-        loading.value = false
-    }
+async function loadDinosaur(id) {
+    loading.value = true;
+    error.value = null;
+    dinosaur.value = null;
+    dinoPicture.value = null;
+    errorPicture.value = null;
 
     try {
-        loadingPicture.value = true
-        errorPicture.value = null
-        const dinoName = dinosaur.value?.name
-        console.log(dinoName)
-
-        dinoPicture.value = await fetchOneDinosaurPicture(dinoName)
-        const imgSrc = dinoPicture.value.imageSrc
-        console.log(imgSrc)
-
+        dinosaur.value = await fetchOneDinosaur(id);
     } catch (err) {
-        errorPicture.value = "Image impossible à charger"
-        console.error(err.message)
+        error.value = 'Impossible de charger le dinosaure';
+        console.error(err.message);
+        loading.value = false;
+        return;
     } finally {
-        loadingPicture.value = false
+        loading.value = false;
     }
-})
+
+    const dinoName = dinosaur.value?.name;
+    if (!dinoName) return;
+
+    loadingPicture.value = true;
+    try {
+        const picture = await fetchOneDinosaurPicture(dinoName);
+        dinoPicture.value = picture?.imageSrc ? picture : null;
+    } catch (err) {
+        errorPicture.value = 'Image impossible à charger';
+        console.error(err.message);
+    } finally {
+        loadingPicture.value = false;
+    }
+}
+
+watch(
+    () => props.id,
+    (newId) => {
+        loadDinosaur(newId);
+    },
+    { immediate: true }
+);
 </script>
 
 <template>
@@ -59,6 +66,17 @@ onMounted(async () => {
     <section v-else-if="error" class="error">{{ error }}</section>
 
     <section v-else-if="dinosaur" class="dino-details">
+        <nav aria-label="Fil d'Ariane" class="breadcrumb">
+            <ol>
+                <li>
+                    <RouterLink to="/">Catalogue</RouterLink>
+                </li>
+                <li aria-current="page">
+                    {{ dinosaur.name }}
+                </li>
+            </ol>
+        </nav>
+
         <section class="hero-section">
             <article class="hero-left">
                 <h1>{{ dinosaur.name }}</h1>
@@ -66,14 +84,17 @@ onMounted(async () => {
                     <ButtonPill :title="dinosaur.period" variant="fossil" />
                     <p>{{ dinosaur.diet }}</p>
                 </div>
-                <p v-if="dinosaur.lifeHabit"><strong>Habitude de vie : </strong>{{ dinosaur.lifeHabit }}</p>
+                <p v-if="dinosaur.lifeHabit">
+                    <strong>Habitude de vie : </strong>{{ dinosaur.lifeHabit }}
+                </p>
             </article>
 
-            <article class="hero-right" v-if="dinoPicture?.imageSrc">
-                <img :src="dinoPicture.imageSrc" alt="fossiles" />
-            </article>
-            <article class="hero-right" v-else>
-                <img src="@/assets/images/allosaurus_fossil.jpg" alt="Illustration de dinosaure" />
+            <article class="hero-right">
+                <p v-if="loadingPicture" class="picture-status">Chargement de l'illustration...</p>
+                <img v-else-if="dinoPicture?.imageSrc" :src="dinoPicture.imageSrc"
+                    :alt="`Fossile ou illustration de ${dinosaur.name}`" />
+                <img v-else src="@/assets/images/allosaurus_fossil.jpg" alt="Illustration de dinosaure" />
+                <p v-if="errorPicture" class="picture-status is-muted">{{ errorPicture }}</p>
             </article>
         </section>
 
@@ -99,23 +120,61 @@ onMounted(async () => {
 
             <aside class="taxonomy-sidebar">
                 <h2>TAXONOMIE</h2>
-                <div class="taxonomy">
-                    <p>{{ dinosaur.phylum || 'phylum' }}</p>
-                    <i class="arrow"></i>
-                    <p>{{ dinosaur.class || 'class' }}</p>
-                    <i class="arrow"></i>
-                    <p>{{ dinosaur.order || 'order' }}</p>
-                    <i class="arrow"></i>
-                    <p>{{ dinosaur.family || 'family' }}</p>
-                    <i class="arrow"></i>
-                    <p>{{ dinosaur.genus || 'genus' }}</p>
-                </div>
+                <ol class="taxonomy">
+                    <li>{{ dinosaur.phylum || 'phylum' }}</li>
+                    <li class="arrow" aria-hidden="true"></li>
+                    <li>{{ dinosaur.class || 'class' }}</li>
+                    <li class="arrow" aria-hidden="true"></li>
+                    <li>{{ dinosaur.order || 'order' }}</li>
+                    <li class="arrow" aria-hidden="true"></li>
+                    <li>{{ dinosaur.family || 'family' }}</li>
+                    <li class="arrow" aria-hidden="true"></li>
+                    <li>{{ dinosaur.genus || 'genus' }}</li>
+                </ol>
             </aside>
         </section>
     </section>
 </template>
 
 <style lang="scss" scoped>
+.breadcrumb {
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+
+    @media screen and (min-width: 768px) {
+        grid-column: 1 / -1;
+        margin-bottom: 0;
+    }
+
+    ol {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    li+li::before {
+        content: '/';
+        margin-right: 0.5rem;
+        color: $provence-dark;
+    }
+
+    a {
+        text-decoration: none;
+        color: $provence-clay;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    [aria-current='page'] {
+        font-weight: 600;
+    }
+}
+
 .dino-details {
     display: flex;
     flex-direction: column;
@@ -128,17 +187,16 @@ onMounted(async () => {
     @media screen and (min-width: 768px) {
         display: grid;
         grid-template-columns: 2fr 1fr;
-        gap: 4rem 2rem;
+        gap: 2rem;
         grid-template-areas:
-            "hero-section hero-section"
-            "main sidebar";
+            'hero-section hero-section'
+            'main sidebar';
     }
 
     .hero-section {
         display: flex;
         flex-direction: column;
         gap: 1.5rem;
-        margin-top: 20px;
 
         @media screen and (min-width: 768px) {
             display: grid;
@@ -152,9 +210,10 @@ onMounted(async () => {
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
+            align-items: center;
 
             @media screen and (min-width: 768px) {
-                align-items: center;
+                align-items: flex-start;
             }
 
             h1 {
@@ -201,6 +260,11 @@ onMounted(async () => {
                 object-fit: cover;
                 border-radius: 12px;
             }
+
+            .picture-status {
+                font-size: 0.85rem;
+                text-align: center;
+            }
         }
     }
 
@@ -214,7 +278,7 @@ onMounted(async () => {
         }
 
         h2 {
-            color: $provence-ochre;
+            color: $provence-clay;
             font-size: 0.9rem;
             letter-spacing: 1px;
             text-align: center;
@@ -242,7 +306,11 @@ onMounted(async () => {
                 padding: 0.8rem;
                 border-radius: 8px;
                 max-width: fit-content;
-                margin: auto;
+                margin: 0 auto;
+
+                @media screen and (min-width: 768px) {
+                    margin: 0;
+                }
 
                 strong {
                     font-size: 0.85rem;
@@ -268,7 +336,7 @@ onMounted(async () => {
         }
 
         h2 {
-            color: $provence-ochre;
+            color: $provence-clay;
             font-size: 0.9rem;
             letter-spacing: 1px;
             text-align: center;
@@ -286,12 +354,11 @@ onMounted(async () => {
         flex-direction: column;
         align-items: center;
         gap: 0.4rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
 
-        @media screen and (min-width: 768px) {
-            flex-wrap: wrap;
-        }
-
-        p {
+        li:not(.arrow) {
             text-transform: capitalize;
             font-weight: bold;
             font-size: 0.95rem;
@@ -304,7 +371,6 @@ onMounted(async () => {
             padding: 4px;
             transform: rotate(45deg);
             margin: 0.2rem 0;
-
         }
     }
 }
